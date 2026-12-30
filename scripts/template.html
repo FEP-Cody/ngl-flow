@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NGL flow from public data</title>
+<meta name="claude:search" content="Interactive dashboard of U.S. propane and NGL imports by port and company, Texas gas plant liquids by buyer, and refinery propane and butane sales, built from free EIA and Texas Railroad Commission filings.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--mut:light-dark(#5f5f5f,#a3a3a3);--line:light-dark(#dedede,#383838);--band:light-dark(#f3f3f1,#232323);--land:light-dark(#e6e7e3,#2e2f2d);--can:light-dark(#d3d9df,#3a4147);
+--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);--s6:light-dark(#008a17,#0aac23);--s7:light-dark(#6a4ce2,#9887ef);--s8:light-dark(#ec4647,#eb6263);--oth:light-dark(#b9bbb7,#5c5e5a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}
+.w{max-width:1240px;margin:auto;padding:0 20px}
+header{padding:26px 0 0}h1{font-size:32px;line-height:1.1;margin:0 0 6px;letter-spacing:-.01em}h2{font-size:20px;line-height:1.25;margin:0 0 4px}h3{font-size:15px;margin:0 0 8px}
+p{margin:0 0 10px;max-width:75ch}.mut{color:var(--mut);font-size:13px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:16px;overflow-x:auto}
+nav a{flex:none;padding:11px 14px;color:var(--mut);text-decoration:none;border-bottom:3px solid transparent;font-weight:500}nav a[aria-current=page]{color:var(--ink);border-color:var(--s1)}
+section{padding:18px 0 40px}section[hidden]{display:none}
+.f{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:18px}.f label{font-size:13px;color:var(--mut);display:grid;gap:3px}
+select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:40px;padding:0 12px;max-width:100%}select{max-width:290px}button{cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 28px;border-block:1px solid var(--line);margin-bottom:22px}.k div{padding:12px 0}.k b{display:block;font-size:27px;line-height:1.15;font-weight:600}.k span{font-size:13px;color:var(--mut);display:block}
+.g{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:30px;margin-bottom:28px}.h{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px;margin-bottom:28px}
+@media(max-width:860px){.g,.h{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;height:auto;overflow:visible}svg text{font-size:12px;fill:var(--mut);font-family:inherit}
+.t{overflow:auto;max-height:430px;border-top:1px solid var(--line)}table{border-collapse:collapse;width:100%;font-size:13.5px}th{text-align:left;color:var(--mut);font-weight:500;position:sticky;top:0;background:var(--bg);white-space:nowrap}th,td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr[data-go]{cursor:pointer}tr[data-go]:hover{background:var(--band)}tr.on{background:var(--band);font-weight:600}td button{min-height:0;border:0;background:none;padding:0;text-align:left;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.bar{height:8px;background:var(--s1);border-radius:0 4px 4px 0;margin-top:4px}
+.lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;margin:4px 0 8px}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.45;padding:7px 10px;border-radius:6px;max-width:290px;opacity:0}
+.note{background:var(--band);padding:12px 16px;border-radius:6px;font-size:14px;margin-bottom:22px}.note p:last-child{margin:0}
+@media print{nav,.f,#tip{display:none}.t{max-height:none;overflow:visible}section{padding:0}.g,.h>*{break-inside:avoid}}
+</style></head><body><div class="w">
+<header><h1>NGL flow from public data</h1><p class="mut" id="asof"></p>
+<nav aria-label="Views"><a href="#imports">Imports by port</a><a href="#company">Importers</a><a href="#plants">Texas gas plants</a><a href="#refineries">Refineries</a><a href="#sources">Sources and gaps</a></nav></header>
+
+<section id="imports"><div class="f"><label>Product<select id="ip"></select></label><label>Port of entry<select id="iport"></select></label><label>Month<select id="im"></select></label><label>Period<select id="iper"><option value="1">Month</option><option value="12">Trailing 12 months</option><option value="y">Year to date</option></select></label><button id="ireset">Reset</button></div>
+<div class="k" id="ik"></div>
+<div class="g"><div><h2 id="imt"></h2><p class="mut">Bubble area is volume. Click a port to filter. Alaska, Hawaii and Puerto Rico are in the table only.</p><svg id="map" role="img" aria-label="Map of ports of entry"></svg></div><div><h2>Ports</h2><div class="t" id="iports"></div></div></div>
+<div class="h"><div><h2>Against the last five years</h2><div class="lg" id="isl"></div><svg id="iseas"></svg><p class="mut" id="isn"></p></div><div><h2>Importers</h2><div class="t" id="icos"></div></div></div></section>
+
+<section id="company"><div class="f"><label>Importer<select id="cc"></select></label><label>Month<select id="cm"></select></label><label>Split NGLs by<select id="cs"><option value="p">Product</option><option value="t">Port</option><option value="k">Origin country</option></select></label></div>
+<h2 id="ct"></h2><div class="k" id="ck"></div>
+<h3 id="cht"></h3><div class="lg" id="cl"></div><svg id="cch" style="margin-bottom:26px"></svg>
+<div class="h"><div><h2>Detail for the month</h2><div class="t" id="cd"></div></div><div><h2>NGL importer ranking</h2><div class="t" id="cr"></div></div></div></section>
+
+<section id="plants"><div class="f"><label>Buyer<select id="gb"></select></label><label>Liquids<select id="gl"><option value="n">NGLs only</option><option value="a">All liquids with condensate</option></select></label><label>Month<select id="gm"></select></label></div>
+<div class="note"><p>Texas plants file late and unevenly. When a plant has not filed for a month, its last report is carried forward for up to three months. Treat the latest months as partial.</p><p>State totals count some barrels twice, because Mont Belvieu fractionators report raw mix that field plants already delivered. Single-buyer figures are more reliable than the total.</p></div>
+<h2 id="gt"></h2><div class="k" id="gk"></div>
+<h3>Volume by product, kb/d</h3><div class="lg" id="gcl"></div><svg id="gch" style="margin-bottom:26px"></svg>
+<div class="g"><div><h2>Supplying plants</h2><div class="t" id="gp"></div></div><div><h2>Where they are</h2><svg id="gmap" role="img" aria-label="Map of Texas gas plants"></svg><p class="mut" id="gmn"></p></div></div>
+<h2>All buyers this month</h2><div class="t" id="gr"></div></section>
+
+<section id="refineries"><h2>Who bought propane and butane from Texas refineries, May 2025</h2><p>Read from the Form R-1 filed by each of 27 refineries. This is one month, not a trend: the state website blocked bulk download of the rest. Some “buyers” are the refiner’s own affiliates. All of ExxonMobil’s volume comes from its own Beaumont and Baytown refineries.</p>
+<div class="f"><label>Product<select id="rp"><option>Propane</option><option>Butane</option><option>Butane-propane mix</option></select></label></div><div class="k" id="rk"></div>
+<div class="h"><div><h3>Buyers</h3><div class="t" id="rb"></div></div><div><h3>Refineries</h3><div class="t" id="rr"></div></div></div>
+<h2>Valero Texas City butane to Enterprise</h2><p class="mut">The three months available, in barrels. Enterprise is the only butane buyer named in each filing.</p><div id="tc" style="max-width:640px;margin-bottom:30px"></div>
+<h2>Refinery capacity, January 1, <span id="cy"></span></h2><div class="f"><label>Refinery<select id="rc"></select></label></div><div class="g"><div class="t" id="rcu"></div><div id="rci"></div></div>
+<h2>Refinery utilization, % of operable capacity</h2><div class="lg" id="ul"></div><svg id="uch"></svg></section>
+
+<section id="sources"><h2>Where each number comes from</h2><div class="t" style="max-height:none;margin-bottom:26px"><table><thead><tr><th>View</th><th>Source, all free</th><th>Coverage here</th></tr></thead><tbody id="src"></tbody></table></div>
+<h2>What is not here</h2><ul id="gaps"></ul></section>
+</div><div id="tip" role="status"></div>
+<script>
+{
+const D=/*DATA*/null;
+const $=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const MN='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const ml=m=>MN[+m.slice(5)-1]+' '+m.slice(0,4),days=m=>new Date(+m.slice(0,4),+m.slice(5),0).getDate();
+const F=(v,d=0)=>v==null||!isFinite(v)?'n/a':v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=(a,b)=>b?((a/b-1)*100>=0?'+':'')+F((a/b-1)*100,1)+'%':'n/a';
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0),COL=['--s1','--s2','--s3','--s4','--s5','--s6','--s7','--s8'].map(c=>`var(${c})`);
+const group=(rows,k,v)=>{const m=new Map;for(const r of rows)m.set(k(r),(m.get(k(r))||0)+v(r));return[...m].sort((a,b)=>b[1]-a[1])};
+const opt=(el,a,v)=>{el.innerHTML=a.map(([x,t])=>`<option value="${E(x)}">${E(t)}</option>`).join('');if(v!=null)el.value=v};
+const nm=s=>s.toLowerCase().replace(/(^|[^a-z'])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(Llc|Lp|Ulc|Usa|Us|Bp|Ngl|Tpc|Ny|Me|Mt|Nd|Wa|Id|Mn|Mi|Ca|Tx|Vt|Ak|Il|Co|Ut|Ok|Pa|Nj|Ma|Nh|Or|Wi|Pr|Ha|La|Fl|De|Nc|Nv|Ri|Vi)$/g,x=>x.toUpperCase()).replace(/\bUsa\b/g,'USA').replace(/\bNgl\b/g,'NGL').replace(/\bBp\b/g,'BP');
+const table=(h,rows)=>`<table><thead><tr>${h.map(([t,n])=>`<th${n?' class="n"':''}>${t}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr${r.go!=null?` data-go="${E(r.go)}"`:''}${r.on?' class="on"':''}>${r.c.map((c,i)=>`<td${h[i][1]?' class="n"':''}>${i==0&&r.go!=null?`<button>${c}</button>`:c}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${h.length}">Nothing filed for this selection.</td></tr>`}</tbody></table>`;
+const kp=(el,a)=>el.innerHTML=a.map(([l,v,s])=>`<div><span>${E(l)}</span><b>${E(v)}</b><span>${E(s)}</span></div>`).join('');
+const tip=$('tip');addEventListener('pointermove',e=>{const t=e.target.closest?.('[data-tip]');if(t){tip.innerHTML=t.dataset.tip;tip.style.opacity=1;const r=tip.getBoundingClientRect();tip.style.left=Math.min(e.clientX+14,innerWidth-r.width-8)+'px';tip.style.top=Math.max(6,e.clientY-r.height-12)+'px'}else tip.style.opacity=0});
+const legend=(el,s)=>el.innerHTML=s.length>1?s.map(x=>`<span><i style="background:${x.c}"></i>${E(x.n)}</span>`).join(''):'';
+const nice=m=>{if(!(m>0))return 1;const p=10**Math.floor(Math.log10(m));return[1,1.5,2,3,4,5,8,10].find(k=>k*p>=m)*p};
+/* one chart: lines or stacked areas over labels x[] */
+function chart(svg,x,s,{stack,band,H=260,unit='kb/d',lab,every,min=0,max}={}){
+ const W=svg.clientWidth||700,L=46,B=24,T=10,n=x.length;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ let top=max??nice(Math.max(...(stack?x.map((_,i)=>sum(s,q=>q.v[i]||0)):s.flatMap(q=>q.v.map(v=>v||0))),...(band?band.map(b=>b?b[1]:0):[])));
+ const X=i=>L+(W-L-8)*(n>1?i/(n-1):.5),Y=v=>T+(H-T-B)*(1-(v-min)/(top-min)),dp=top-min<=4?1:0;let o='';
+ for(let k=0;k<=4;k++){const v=min+(top-min)*k/4;o+=`<line x1="${L}" x2="${W-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-7}" y="${Y(v)+4}" text-anchor="end">${F(v,top-min<=4?2:dp||(v%1?1:0))}</text>`}
+ x.forEach((m,i)=>{const t=every?every(m,i):null;if(t)o+=`<text x="${X(i)}" y="${H-5}" text-anchor="${i==0?'start':i==n-1?'end':'middle'}">${t}</text>`});
+ if(band){const b=band.map((v,i)=>v&&[X(i),Y(v[0]),Y(v[1])]).filter(Boolean);if(b.length)o+=`<path d="M${b.map(p=>p[0]+','+p[2]).join('L')}L${b.reverse().map(p=>p[0]+','+p[1]).join('L')}Z" fill="var(--oth)" opacity=".38"/>`}
+ if(stack){let base=x.map(()=>0);for(const q of s){const hi=base.map((b,i)=>b+(q.v[i]||0));o+=`<path d="M${hi.map((v,i)=>X(i)+','+Y(v)).join('L')}L${base.map((v,i)=>X(i)+','+Y(v)).reverse().join('L')}Z" fill="${q.c}" stroke="var(--bg)" stroke-width="1"/>`;base=hi}}
+ else for(const q of s){let d='',on=0;q.v.forEach((v,i)=>{if(v==null){on=0;return}d+=(on?'L':'M')+X(i)+','+Y(v);on=1});o+=`<path d="${d}" fill="none" stroke="${q.c}" stroke-width="2" stroke-linejoin="round"/>`}
+ const w=(W-L-8)/Math.max(1,n-1);
+ x.forEach((m,i)=>{const r=s.filter(q=>q.v[i]!=null&&(!stack||q.v[i]>0)).map(q=>`<br>${E(q.n)}: ${F(q.v[i],unit=='%'?1:2)} ${unit}`).join('');o+=`<rect class="hit" x="${X(i)-w/2}" y="${T}" width="${w}" height="${H-T-B}" fill="transparent" data-tip="${E('<b>'+E(lab?lab(m):ml(m))+'</b>'+(r||'<br>none'))}"/>`});
+ svg.innerHTML=o}
+/* maps */
+const topo=(t,name)=>{const{scale:[a,b],translate:[c,d]}=t.transform,arcs=t.arcs.map(A=>{let x=0,y=0;return A.map(p=>[(x+=p[0])*a+c,(y+=p[1])*b+d])});const ring=r=>r.flatMap(i=>i<0?[...arcs[~i]].reverse():arcs[i]);return t.objects[name].geometries.map(g=>({id:g.id,n:g.properties?.name,r:(g.type=='Polygon'?[g.arcs]:g.arcs||[]).flatMap(p=>p.map(ring))}))};
+const US=topo(D.us,'states'),NA=topo(D.world,'countries'),rad=Math.PI/180;
+const conic=(()=>{const p1=33*rad,p2=50*rad,n=(Math.sin(p1)+Math.sin(p2))/2,C=Math.cos(p1)**2+2*n*Math.sin(p1),r=f=>Math.sqrt(C-2*n*Math.sin(f*rad))/n,r0=r(40);return([lo,la])=>{const t=n*(lo+96)*rad;return[r(la)*Math.sin(t),-(r0-r(la)*Math.cos(t))]}})();
+function fit(W,box){const p=[];for(let i=0;i<=20;i++){p.push(conic([box[0]+(box[2]-box[0])*i/20,box[1]]),conic([box[0]+(box[2]-box[0])*i/20,box[3]]))}const x0=Math.min(...p.map(a=>a[0])),x1=Math.max(...p.map(a=>a[0])),y0=Math.min(...p.map(a=>a[1])),y1=Math.max(...p.map(a=>a[1])),k=W/(x1-x0);return{H:(y1-y0)*k,P:q=>{const[a,b]=conic(q);return[(a-x0)*k,(b-y0)*k]}}}
+const shape=(g,P,a)=>`<path d="${g.r.map(r=>'M'+r.map(q=>P(q).map(v=>v.toFixed(1)).join()).join('L')+'Z').join('')}" ${a}/>`;
+
+/* ---------- imports ---------- */
+const I=D.imp,M=I.months,last=M.length-1,inP=(p,i)=>p=='all'||I.prods[i]==p||(p=='Butanes'&&/butane/i.test(I.prods[i]));
+const st={ip:'all',iport:'all',im:last,iper:'1',cc:null,cm:last};
+const cl=I.cos.map(nm),pl=I.ports.map(p=>nm(p[0]));
+const span=(i,per)=>per=='1'?[i,i]:per=='12'?[i-11,i]:[i-(+M[i].slice(5)-1),i];
+function drawImports(){
+ const base=I.rows.filter(r=>inP(st.ip,r[2])),sel=st.iport=='all'?base:base.filter(r=>r[3]==st.iport),i=+st.im,[a,b]=span(i,st.iper);
+ const vol=(R,x,y)=>x<0?null:sum(R.filter(r=>r[0]>=x&&r[0]<=y),r=>r[5]),len=b-a+1,cur=vol(sel,a,b),ya=vol(sel,a-12,b-12),dd=sum(M.slice(Math.max(0,a),b+1),days);
+ const pr=st.iper=='y'?null:vol(sel,a-len,b-len),lab=st.iper=='1'?ml(M[i]):st.iper=='12'?'12 months to '+ml(M[i]):'Jan to '+ml(M[i]);
+ const org=group(sel.filter(r=>r[0]>=a&&r[0]<=b),r=>r[4],r=>r[5]);
+ kp($('ik'),[['Volume, '+lab,F(cur)+' MBBL','about '+F(cur/dd,1)+' kb/d'],['Against prior period',pr==null?'n/a':pct(cur,pr),pr==null?'not shown for year to date':F(pr)+' MBBL'],['Against a year ago',ya==null?'n/a':pct(cur,ya),ya==null?'before data starts':F(ya)+' MBBL'],['Top origin',org[0]?I.ctry[org[0][0]]:'none',org[0]?F(org[0][1]/cur*100,1)+'% of volume':'']]);
+ const what=st.ip=='all'?'NGL and LPG':st.ip;
+ const win=base.filter(r=>r[0]>=a&&r[0]<=b),by=group(win,r=>r[3],r=>r[5]),tot=sum(by,x=>x[1]),yo=new Map(group(base.filter(r=>r[0]>=a-12&&r[0]<=b-12),r=>r[3],r=>r[5]));
+ $('imt').textContent=`${what} imports, ${lab}`;
+ const svg=$('map'),W=svg.clientWidth||700,{H,P}=fit(W,[-125,25.5,-67,54]);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.overflow='hidden';
+ const mx=Math.max(1,...by.map(x=>x[1])),R=Math.max(16,W/30);
+ svg.innerHTML=NA.map(g=>shape(g,P,`fill="var(--can)"`)).join('')+US.filter(g=>!['02','15','72','78','66','60','69'].includes(g.id)).map(g=>shape(g,P,`fill="var(--land)" stroke="var(--bg)"`)).join('')+by.filter(([p])=>I.ports[p][2]!=null).map(([p,v])=>{const q=I.ports[p],[x,y]=P([q[3],q[2]]),on=st.iport==p;return`<circle cx="${x}" cy="${y}" r="${Math.max(3,Math.sqrt(v/mx)*R)}" fill="var(--s1)" fill-opacity="${st.iport=='all'||on?.72:.25}" stroke="${on?'var(--ink)':'var(--bg)'}" stroke-width="${on?2.5:1.5}" style="cursor:pointer" data-port="${p}" data-tip="${E(`<b>${E(pl[p])}</b><br>${F(v)} MBBL, ${F(v/tot*100,1)}%`)}"/>`}).join('')+by.filter(([p])=>I.ports[p][2]!=null).slice(0,3).map(([p,v])=>{const q=I.ports[p],[x,y]=P([q[3],q[2]]);return`<text x="${Math.min(W-60,Math.max(60,x))}" y="${y+Math.sqrt(v/mx)*R+14}" text-anchor="middle" style="fill:var(--ink);pointer-events:none">${E(pl[p])}</text>`}).join('');
+ $('iports').innerHTML=table([['Port'],['MBBL',1],['Share',1],['YoY',1]],by.map(([p,v])=>({go:p,on:st.iport==p,c:[E(pl[p]),F(v),F(v/tot*100,1)+'%',a<12?'n/a':pct(v,yo.get(p))]})));
+ const cs=group(sel.filter(r=>r[0]>=a&&r[0]<=b),r=>r[1],r=>r[5]),cy=new Map(group(sel.filter(r=>r[0]>=a-12&&r[0]<=b-12),r=>r[1],r=>r[5]));
+ $('icos').innerHTML=table([['Importer as filed'],['MBBL',1],['Share',1],['YoY',1]],cs.map(([c,v])=>({go:c,c:[E(cl[c]),F(v),F(v/cur*100,1)+'%',a<12?'n/a':pct(v,cy.get(c))]})));
+ const Y=+M[i].slice(0,4),tm=M.map(()=>0);for(const r of sel)tm[r[0]]+=r[5];
+ const at=(y,m)=>{const k=M.indexOf(y+'-'+String(m+1).padStart(2,'0'));return k<0?null:tm[k]/days(M[k])},mm=[...Array(12).keys()];
+ const hist=mm.map(m=>[1,2,3,4,5].map(k=>at(Y-k,m)).filter(v=>v!=null)),avg=hist.map(h=>h.length>=3?sum(h,v=>v)/h.length:null);
+ const S=[{n:'5-year average',c:'var(--mut)',v:avg},{n:String(Y-1),c:COL[1],v:mm.map(m=>at(Y-1,m))},{n:String(Y),c:COL[0],v:mm.map(m=>at(Y,m))}];
+ legend($('isl'),[...S,{n:'5-year range',c:'var(--oth)'}]);chart($('iseas'),mm,S,{band:hist.map(h=>h.length>=3?[Math.min(...h),Math.max(...h)]:null),lab:m=>MN[m],every:m=>m%2?'':MN[m]});
+ const m=+M[i].slice(5)-1,v=at(Y,m);$('isn').textContent=`${what}${st.iport=='all'?'':' at '+pl[st.iport]}, daily rate. ${ml(M[i])}: ${F(v,1)} kb/d`+(avg[m]?`, ${pct(v,avg[m])} against the five-year average of ${F(avg[m],1)}.`:'.')}
+opt($('ip'),[['all','All NGL and LPG'],['Propane','Propane'],['Butanes','Butanes'],...I.prods.slice(3).map(p=>[p,p])]);
+const po=group(I.rows,r=>r[3],r=>r[5]);opt($('iport'),[['all','All ports'],...po.map(([p])=>[p,pl[p]])]);
+const mo=M.map((m,i)=>[i,ml(m)]).reverse();opt($('im'),mo,last);opt($('cm'),mo,last);
+const setPort=p=>{st.iport=st.iport==p?'all':p;$('iport').value=st.iport;drawImports()};
+for(const k of['ip','iport','im','iper'])$(k).onchange=e=>{st[k]=e.target.value;drawImports()};
+$('ireset').onclick=()=>{Object.assign(st,{ip:'all',iport:'all',im:last,iper:'1'});for(const k of['ip','iport','im','iper'])$(k).value=st[k];drawImports()};
+$('map').onclick=e=>{const p=e.target.dataset.port;if(p)setPort(+p)};
+$('iports').onclick=e=>{const r=e.target.closest('[data-go]');if(r)setPort(+r.dataset.go)};
+$('icos').onclick=e=>{const r=e.target.closest('[data-go]');if(r){st.cc=+r.dataset.go;$('cc').value=st.cc;st.cm=st.im;$('cm').value=st.cm;location.hash='company'}};
+
+/* ---------- importers ---------- */
+const co=group(I.rows.filter(r=>r[0]>last-12),r=>r[1],r=>r[5]),seen=new Set(co.map(c=>c[0])),rest=[...new Set(I.rows.map(r=>r[1]))].filter(c=>!seen.has(c));
+opt($('cc'),[...co.map(([c])=>[c,cl[c]]),...rest.sort((a,b)=>cl[a]<cl[b]?-1:1).map(c=>[c,cl[c]+' (inactive)'])]);st.cc=co[0][0];
+function drawCo(){
+ const c=+st.cc,i=+st.cm,T=I.tot.filter(r=>r[1]==c),g=k=>T.find(r=>r[0]==k)||[0,0,0,0,0],d=days(M[i]),x=g(i),y=g(i-12),p=g(i-1),all=r=>r[2]+r[3]+r[4];
+ const mt=I.tot.filter(r=>r[0]==i).sort((a,b)=>all(b)-all(a)),rank=mt.findIndex(r=>r[1]==c)+1,ng=group(I.rows.filter(r=>r[0]==i),r=>r[1],r=>r[5]),nr=ng.findIndex(r=>r[0]==c)+1,nt=sum(ng,r=>r[1]);
+ $('ct').textContent=`${cl[c]}, ${ml(M[i])}`;
+ kp($('ck'),[['NGL imports',F(x[3]/d,1)+' kb/d',`${F(x[3])} MBBL, YoY ${i<12?'n/a':pct(x[3],y[3])}`],['Share of U.S. NGL imports',F(x[3]/nt*100,1)+'%',nr?`rank ${nr} of ${ng.length}`:'none this month'],['Crude imports',F(x[2]/d,1)+' kb/d',`${F(x[2])} MBBL, YoY ${i<12?'n/a':pct(x[2],y[2])}`],['All imports',F(all(x)/d,1)+' kb/d',`${rank?`rank ${rank} of ${mt.length}, `:''}MoM ${i<1?'n/a':pct(all(x),all(p))}`]]);
+ const R=I.rows.filter(r=>r[1]==c),s=$('cs').value,ix={p:2,t:3,k:4}[s],name={p:v=>I.prods[v],t:v=>pl[v],k:v=>I.ctry[v]}[s],from=Math.max(0,last-59),ms=M.slice(from);
+ const top=group(R.filter(r=>r[0]>=from),r=>r[ix],r=>r[5]),keys=top.slice(0,top.length>8?7:8).map(t=>t[0]),ser=keys.map((k,n)=>({n:name(k),c:COL[s=='p'?k:n],v:ms.map(()=>0)}));if(top.length>8)ser.push({n:'Other',c:'var(--oth)',v:ms.map(()=>0)});
+ for(const r of R)if(r[0]>=from){const k=keys.indexOf(r[ix]);ser[k<0?ser.length-1:k].v[r[0]-from]+=r[5]/days(M[r[0]])}
+ $('cht').textContent='NGL imports, last five years, kb/d'+(ser.length==1?', all '+ser[0].n:'');legend($('cl'),ser);chart($('cch'),ms,ser,{stack:1,every:m=>m.endsWith('-01')?m.slice(0,4):''});
+ const cur=R.filter(r=>r[0]==i),rows=(ix,nmf,t)=>group(cur,r=>r[ix],r=>r[5]).map(([k,v])=>({c:[t,E(nmf(k)),F(v),F(v/x[3]*100,1)+'%',i<12?'n/a':pct(v,sum(R.filter(r=>r[0]==i-12&&r[ix]==k),r=>r[5]))]}));
+ $('cd').innerHTML=table([['Type'],['Name'],['MBBL',1],['Share',1],['YoY',1]],[...rows(2,v=>I.prods[v],'Product'),...rows(3,v=>pl[v],'Port'),...rows(4,v=>I.ctry[v],'Origin')]);
+ $('cr').innerHTML=table([['Importer as filed'],['MBBL',1],['Share',1]],ng.map(([k,v])=>({go:k,on:k==c,c:[E(cl[k]),F(v),F(v/nt*100,1)+'%']})))}
+for(const k of['cc','cm'])$(k).onchange=e=>{st[k]=e.target.value;drawCo()};$('cs').onchange=drawCo;
+$('cr').onclick=e=>{const r=e.target.closest('[data-go]');if(r){st.cc=+r.dataset.go;$('cc').value=st.cc;drawCo()}};
+
+/* ---------- gas plants, last filing carried forward up to 3 months ---------- */
+const G=D.gas,GM=G.months,mnum=m=>+m.slice(0,4)*12+ +m.slice(5),has=new Set(G.filed.map(f=>f[0]+'|'+f[1])),byF=new Map;for(const r of G.rows){const k=r[0]+'|'+r[1];(byF.get(k)||byF.set(k,[]).get(k)).push(r)}
+const CF=GM.map((m,i)=>{const o=[];G.plants.forEach((_,p)=>{for(let j=i;j>=0&&mnum(m)-mnum(GM[j])<=3;j--)if(has.has(j+'|'+p)){for(const r of byF.get(j+'|'+p)||[])o.push([p,r[2],r[3],r[4],j<i]);break}});return o});
+const full=GM.map((m,i)=>G.filed.filter(f=>f[0]==i).length),gmax=Math.max(...full);
+const gd=(()=>{for(let i=GM.length-1;i>0;i--)if(full[i]>=gmax*.6)return i;return GM.length-1})();
+opt($('gm'),GM.map((m,i)=>[i,`${ml(m)}, ${full[i]} plants filed`]).reverse(),gd);
+const gbs=group(G.rows,r=>r[2],r=>r[4]);opt($('gb'),[['all','All buyers'],...gbs.map(([b])=>[b,G.buyers[b]])]);
+function drawGas(){
+ const b=$('gb').value,i=+$('gm').value,ngl=$('gl').value=='n',ok=r=>(!ngl||r[2]!=5),mine=r=>ok(r)&&(b=='all'||r[1]==b),d=days(GM[i])*1000,cur=CF[i].filter(mine),v=sum(cur,r=>r[3]),tot=sum(CF[i].filter(ok),r=>r[3]);
+ const pv=i?sum(CF[i-1].filter(mine),r=>r[3])/days(GM[i-1])/1000:null,pls=group(cur,r=>r[0],r=>r[3]),tc=group(cur,r=>r[2],r=>r[3]),old=new Set(cur.filter(r=>r[4]).map(r=>r[0]));
+ $('gt').textContent=`${b=='all'?'All buyers':G.buyers[b]}: ${ngl?'NGLs':'liquids'} from Texas gas plants, ${ml(GM[i])}`;
+ kp($('gk'),[['Delivered',F(v/d,1)+' kb/d',pv?'MoM '+pct(v/d,pv):''],['Supplying plants',F(pls.length),`${F(old.size)} carried from an earlier filing`],['Top product',tc[0]?G.cls[tc[0][0]]:'none',tc[0]?F(tc[0][1]/v*100,1)+'% of volume':''],['Share of Texas plant volume',F(v/tot*100,1)+'%','of deliveries with a volume filed']]);
+ const ser=G.cls.map((n,k)=>({n,c:COL[k],v:CF.map((R,j)=>sum(R.filter(r=>mine(r)&&r[2]==k),r=>r[3])/days(GM[j])/1000)})).filter(s=>s.v.some(x=>x>0));legend($('gcl'),ser);if(ser.length==1)$('gcl').textContent=ser[0].n;chart($('gch'),GM,ser,{stack:1,every:(m,j)=>j%3==0?ml(m):''});
+ $('gp').innerHTML=table([['Plant'],['County'],['kb/d',1],['Share',1],['Main product']],pls.slice(0,150).map(([p,x])=>{const t=group(cur.filter(r=>r[0]==p),r=>r[2],r=>r[3])[0];return{c:[`${E(G.plants[p][0])} <span class="mut">${E(G.plants[p][1])}</span>`,E(G.plants[p][2]),F(x/d,2),F(x/v*100,1)+'%',G.cls[t[0]]]}}));
+ const svg=$('gmap'),W=svg.clientWidth||400,{H,P}=fit(W,[-106.8,25.8,-93.4,36.6]);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);const mp=pls.filter(([p])=>G.plants[p][3]!=null),mx=Math.max(1,...mp.map(x=>x[1]));
+ svg.innerHTML=US.filter(g=>g.id=='48').map(g=>shape(g,P,'fill="var(--land)"')).join('')+mp.map(([p,x])=>{const q=G.plants[p],[a,c]=P([q[4],q[3]]);return`<circle cx="${a}" cy="${c}" r="${Math.max(2.5,Math.sqrt(x/mx)*W/24)}" fill="var(--s1)" fill-opacity=".7" stroke="var(--bg)" data-tip="${E(`<b>${E(q[0])}</b><br>${F(x/d,2)} kb/d`)}"/>`}).join('');
+ $('gmn').textContent=`${mp.length} of ${pls.length} plants mapped. The rest filed no usable coordinates.`;
+ $('gr').innerHTML=table([['Buyer, spellings grouped'],['kb/d',1],['Share',1],['Plants',1]],group(CF[i].filter(ok),r=>r[1],r=>r[3]).slice(0,80).map(([k,x])=>({go:k,on:k==b,c:[E(G.buyers[k]),F(x/d,2),F(x/tot*100,1)+'%',new Set(CF[i].filter(r=>ok(r)&&r[1]==k).map(r=>r[0])).size]})))}
+for(const k of['gb','gm','gl'])$(k).onchange=drawGas;$('gr').onclick=e=>{const r=e.target.closest('[data-go]');if(r){$('gb').value=r.dataset.go;drawGas();$('gt').scrollIntoView({block:'center'})}};
+
+/* ---------- refineries ---------- */
+function drawRef(){
+ const p=$('rp').value,rows=D.r1.filter(r=>r[2][p]).map(([id,n,d])=>[id,n,d[p]]),del=sum(rows,r=>r[2][5]),mk=sum(rows,r=>r[2][3]),B=D.buy.filter(b=>b[1]==p),read=sum(B,b=>b[4]),bb=group(B,b=>b[2],b=>b[4]),un='Buyer not named in filing',nn=bb.filter(b=>b[0]!=un);
+ kp($('rk'),[['Delivered',F(del/31000,1)+' kb/d',F(del)+' barrels'],['Manufactured',F(mk/31000,1)+' kb/d',F(rows.filter(r=>r[2][3]>0).length)+' refineries'],['Largest named buyer',nn[0]?nn[0][0]:'none',nn[0]?F(nn[0][1]/del*100,1)+'% of deliveries':''],['Buyers transcribed',F(read/del*100,1)+'%','of delivered barrels']]);
+ const mx=Math.max(1,...bb.map(x=>x[1]));
+ $('rb').innerHTML=table([['Buyer'],['Barrels',1],['From']],[...bb.map(([n,v])=>({c:[`${E(n)}<div class="bar" style="width:${v/mx*100}%${n==un?';background:var(--oth)':''}"></div>`,F(v),B.filter(b=>b[2]==n).map(b=>E(D.r1.find(r=>r[0]==b[0])[1])).filter((x,i,a)=>a.indexOf(x)==i).join('<br>')]})),...(del-read>5?[{c:['Not transcribed',F(del-read),rows.filter(r=>r[2][5]&&!B.some(b=>b[0]==r[0])).map(r=>E(r[1])).join('<br>')]}]:[])]);
+ $('rr').innerHTML=table([['Refinery'],['Made',1],['Received',1],['Delivered',1],['Closing stock',1]],rows.sort((a,b)=>b[2][5]-a[2][5]).map(([id,n,v])=>({c:[E(n)+(id=='02-0057'?' <span class="mut">form headed June</span>':''),F(v[3]),F(v[1]),F(v[5]),F(v[6])]})))}
+$('rp').onchange=drawRef;
+const TC=[['May 2024',234434],['Dec 2024',1457],['May 2025',244310]];$('tc').innerHTML=table([['Month'],['Barrels',1]],TC.map(([m,v])=>({c:[`${m}<div class="bar" style="width:${v/244310*100}%"></div>`,F(v)]})));
+opt($('rc'),D.cap.map((c,i)=>[i,`${c.n}, ${c.st}`]),Math.max(0,D.cap.findIndex(c=>/^Texas City \(Valero/.test(c.n))));
+function drawCap(){const c=D.cap[$('rc').value],u=c.u,g=(k,f)=>u[k]?.[f];
+ $('rcu').innerHTML=table([['Unit'],['Per stream day',1],['Per calendar day',1],['Next year',1]],Object.entries(u).filter(([k])=>!/crude/i.test(k)).sort((a,b)=>(b[1].bsd||0)-(a[1].bsd||0)).map(([k,v])=>({c:[E(k),F(v.bsd),v.bcd==null?'':F(v.bcd),v.next==null?'':F(v.next)]})));
+ $('rci').innerHTML=`<h3>${E(c.n)}</h3><p>${E(c.co)}<br>${E(c.d)}, PADD ${c.p}</p><p>Crude capacity ${F(g('Crude distillation','bcd'))} barrels per calendar day, ${F(g('Crude distillation','bsd'))} per stream day.<br>Operating ${F(g('Operating crude capacity','bcd')||0)}, idle ${F(g('Idle crude capacity','bcd')||0)}.</p>`}
+$('rc').onchange=drawCap;
+function drawUtil(){const n=['United States','PADD 3 Gulf Coast','PADD 5 West Coast'],ms=D.util[n[0]].map(r=>r[0]),s=n.map((k,i)=>{const m=new Map(D.util[k]);return{n:k,c:COL[i],v:ms.map(x=>m.get(x)??null)}});legend($('ul'),s);chart($('uch'),ms,s,{unit:'%',min:40,max:100,every:m=>m.endsWith('-01')&&+m.slice(0,4)%3==0?m.slice(0,4):''})}
+
+/* ---------- sources ---------- */
+const a=(u,t)=>`<a href="${u}" style="color:inherit">${t}</a>`;
+$('src').innerHTML=[['Imports by port, Importers',a('https://www.eia.gov/petroleum/imports/companylevel/','EIA company-level imports (Form EIA-814)'),`${ml(M[0])} to ${ml(M[last])}, monthly. Late and estimated cargoes are left out by EIA.`],['Texas gas plants',a('https://www.rrc.texas.gov/resource-center/research/data-sets-available-for-download/r-3-gas-processing-plants-report/','Texas RRC Form R-3 gas plant reports'),`${ml(GM[0])} to ${ml(GM.at(-1))}. Buyer names are free text and were grouped by rule.`],['Refinery buyers',a('https://www.rrc.texas.gov/oil-and-gas/research-and-statistics/refinery-statements/','Texas RRC Form R-1 refinery statements'),'May 2025, 27 refineries, plus Texas City for May and December 2024. Read by eye; every May 2025 row balances to within 2 barrels.'],['Refinery capacity',a('https://www.eia.gov/petroleum/refinerycapacity/','EIA Refinery Capacity Report (Form EIA-820)'),'January 1, '+D.capYear],['Utilization',a('https://www.eia.gov/dnav/pet/pet_pnp_unc_dcu_nus_m.htm','EIA refinery utilization'),`2007 to ${ml(D.util['United States'].at(-1)[0])}`]].map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+$('gaps').innerHTML=['Affiliates are not merged in importer rankings, and “Savage” in the gas plant view is mostly filed as Texon, so its total is an estimate.','Refinery history by month (runs, products, stocks, buyers). The filings are free, but the state site blocked bulk download, and many are scans.','Diesel and gasoline buyers by refinery. Same filings, not transcribed.','Satellite heat at refineries. NASA publishes it free; left out because it says little about propane.','Outage events. There is no free dataset of these.','Which refinery processed each crude cargo. In the EIA file, left out because it is crude.'].map(x=>`<li>${x}</li>`).join('');
+$('cy').textContent=D.capYear;
+$('asof').textContent=`EIA imports through ${ml(M[last])}. Texas gas plants through ${ml(GM.at(-1))}. MBBL is thousand barrels, kb/d is thousand barrels a day. Rebuilt ${D.built}.`;
+
+const V={imports:drawImports,company:drawCo,plants:drawGas,refineries(){drawRef();drawCap();drawUtil()},sources(){}};
+const show=()=>{const h=V[location.hash.slice(1)]?location.hash.slice(1):'imports';for(const k in V){$(k).hidden=k!=h}document.querySelectorAll('nav a').forEach(x=>x.hash=='#'+h?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));V[h]();scrollTo(0,0)};
+addEventListener('hashchange',show);let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>V[Object.keys(V).find(k=>!$(k).hidden)](),150)});show();
+}
+</script></body></html>
